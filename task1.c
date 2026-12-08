@@ -12,69 +12,87 @@
 double Y(double x);
 double V(double x);
 int check_x(double x, double (*func)(double));
-int input_number(const char* message, double* number);
-void table(double xmin, double xmax, double dx, int count, double (*func)(double));
-void plot(double xmin, double xmax, double (*func)(double));
+int input_number(const char *text, double *value);
+int input_int(const char *text, int *value, int min, int max);
+int make_grid(double xmin, double xmax, double dx, int type, double *arguments);
+int table(double *arguments, int count, double (*func)(double), double *values);
+int plot(double xmin, double xmax, double *arguments, int count,
+    double *values, int size, double (*func)(double), char screen[SCREENH][SCREENW],
+    double *ymax, double *hy);
 
 int main()
 {
-    double choice, xmin, xmax, dx, steps;
-    int count;
+    double xmin, xmax, dx, x, ymax, hy;
+    double arguments[MAX_POINTS], values[MAX_POINTS];
+    int choice, action, type, count, size, i, j;
+    char screen[SCREENH][SCREENW];
     double (*func)(double);
-
     setlocale(LC_ALL, "ru_RU.UTF-8");
     setlocale(LC_NUMERIC, "C");
-
-    printf("Курсовой проект. Вариант 20. Подзадача 1.\n");
-    printf("Табулирование функций. Аргумент x в радианах.\n");
-    printf("Дробные числа вводите через точку.\n");
-
+    printf("Курсовой проект. Вариант 20. Подзадача 1. Аргумент в радианах.\n");
     while (1)
     {
-        printf("\n1. Y(x) = tan(x) - x * cos(3 * x)\n");
-        printf("2. V(x) - кусочно-заданная функция\n");
-        printf("0. Выход\n");
-
-        if (!input_number("Выберите функцию: ", &choice))
+        if (!input_int("\n1 - Y(x), 2 - V(x), 0 - выход: ", &choice, 0, 2) || choice == 0) break;
+        func = choice == 1 ? Y : V;
+        if (!input_int("1 - точка, 2 - таблица, 3 - график\n0 - назад: ", &action, 0, 3)) break;
+        if (action == 0) continue;
+        if (action == 1)
+        {
+            if (!input_number("Введите x: ", &x)) break;
+            if (check_x(x, Y))
+                printf("Y(x) = %.6f\n", Y(x));
+            else
+                printf("Y(x) = ---\n");
+            printf("V(x) = %.6f\n", V(x));
+            continue;
+        }
+        if (!input_number("Введите xmin: ", &xmin) ||
+            !input_number("Введите xmax: ", &xmax) ||
+            !input_number("Введите шаг dx: ", &dx) ||
+            !input_int("1 - [a;b], 2 - (a;b), 3 - [a;b), 4 - (a;b]: ", &type, 1, 4))
             break;
-
-        if (choice == 0)
-            break;
-        else if (choice == 1)
-            func = Y;
-        else if (choice == 2)
-            func = V;
+        if (xmax - xmin < EPS || dx < EPS || (xmax - xmin) / dx + EPS >= MAX_POINTS)
+        {
+            printf("Ошибка интервала или шага (максимум 1000 точек).\n");
+            continue;
+        }
+        count = make_grid(xmin, xmax, dx, type, arguments);
+        if (count == 0)
+        {
+            printf("В промежутке нет узлов с заданным шагом.\n");
+            continue;
+        }
+        size = table(arguments, count, func, values);
+        if (action == 3)
+        {
+            if (plot(xmin, xmax, arguments, count, values, size, func, screen, &ymax, &hy))
+            {
+                printf("\nГрафик %s:\n", func == Y ? "Y(x)" : "V(x)");
+                for (i = 0; i < SCREENH; i++)
+                {
+                    printf("%12.5g  ", ymax - i * hy);
+                    for (j = 0; j < SCREENW; j++)
+                        putchar(screen[i][j]);
+                    putchar('\n');
+                }
+                printf("x: от %.10g до %.10g; * - точка графика\n", xmin, xmax);
+            }
+            else
+                printf("Нет допустимых точек для графика.\n");
+        }
         else
         {
-            printf("Нет такого пункта меню.\n");
-            continue;
+            printf("\n%19s | %19s\n", "x", func == Y ? "Y(x)" : "V(x)");
+            j = 0;
+            for (i = 0; i < count; i++)
+                if (check_x(arguments[i], func))
+                    printf("%19.15g | %19.6f\n", arguments[i], values[j++]);
+                else
+                    printf("%19.15g | %19s\n", arguments[i], "---");
+            if (size == 0) printf("Нет допустимых значений.\n");
+            else printf("--- значение не определено или вне принятой точности.\n");
         }
-
-        if (!input_number("Введите xmin: ", &xmin))
-            break;
-        if (!input_number("Введите xmax: ", &xmax))
-            break;
-        if (!input_number("Введите шаг dx: ", &dx))
-            break;
-
-        if (xmax - xmin < EPS || dx < EPS)
-        {
-            printf("Ошибка: xmax - xmin и dx должны быть не меньше %.8f.\n", EPS);
-            continue;
-        }
-
-        steps = (xmax - xmin) / dx;
-        if (steps + EPS >= MAX_POINTS)
-        {
-            printf("Слишком много точек. Увеличьте шаг (не более %d строк).\n", MAX_POINTS);
-            continue;
-        }
-
-        count = (int)(steps + EPS) + 1;
-        table(xmin, xmax, dx, count, func);
-        plot(xmin, xmax, func);
     }
-
     return 0;
 }
 
@@ -83,11 +101,9 @@ double Y(double x)
     return tan(x) - x * cos(3 * x);
 }
 
-
 double V(double x)
 {
-    if (x < 0)
-        return (1 + x) / (1 + x * x);
+    if (x < 0) return (1 + x) / (1 + x * x);
     else if (x < 1)
         return sqrt(1 + x / (1 + x));
     else
@@ -96,164 +112,98 @@ double V(double x)
 
 int check_x(double x, double (*func)(double))
 {
-    if (!(x >= -MAX_X && x <= MAX_X))
-        return 0;
-
-
-    if (func == Y && fabs(cos(x)) < EPS)
-        return 0;
-
-    return 1;
+    return x >= -MAX_X && x <= MAX_X && (func != Y || fabs(cos(x)) >= EPS);
 }
 
-
-int input_number(const char* message, double* number)
+int input_number(const char *text, double *value)
 {
-    int result, ch, correct;
-
+    int result, ch;
     while (1)
     {
-        printf("%s", message);
-        result = scanf("%lf", number);
-        if (result == EOF)
-            return 0;
-
-        correct = (result == 1);
-
+        printf("%s", text);
+        result = scanf("%lf", value);
+        if (result == EOF) return 0;
         while ((ch = getchar()) != '\n' && ch != EOF)
-        {
             if (ch != ' ' && ch != '\t' && ch != '\r')
-                correct = 0;
-        }
+                result = 0;
+        if (result == 1 && *value >= -MAX_X && *value <= MAX_X) return 1;
+        printf("Введите корректное число (дробь через точку).\n");
+        if (ch == EOF) return 0;
+    }
+}
 
-        if (correct && *number >= -MAX_X && *number <= MAX_X)
+int input_int(const char *text, int *value, int min, int max)
+{
+    double number;
+    while (input_number(text, &number))
+    {
+        if (number >= min && number <= max && number == (int)number)
+        {
+            *value = (int)number;
             return 1;
-
-        printf("Ошибка ввода. Введите число от -%.0f до %.0f.\n", MAX_X, MAX_X);
-        if (ch == EOF)
-            return 0;
+        }
+        printf("Введите целое число от %d до %d.\n", min, max);
     }
+    return 0;
 }
 
-
-void table(double xmin, double xmax, double dx, int count, double (*func)(double))
+int make_grid(double xmin, double xmax, double dx, int type, double *arguments)
 {
-    double x, y;
-    int i;
-
-    printf("\nТаблица значений функции\n");
-    printf("--------------------+--------------------\n");
-    if (func == Y)
-        printf("%19s | %19s\n", "x", "Y(x)");
-    else
-        printf("%19s | %19s\n", "x", "V(x)");
-    printf("--------------------+--------------------\n");
-
-    for (i = 0; i < count; i++)
+    double steps = (xmax - xmin) / dx, x;
+    int i, count = 0;
+    for (i = (type == 2 || type == 4); i <= (int)(steps + EPS); i++)
     {
+        if ((type == 2 || type == 3) && i >= steps - EPS) break;
         x = xmin + i * dx;
-        if (x > xmax)
-            x = xmax;
-
-        if (check_x(x, func))
-        {
-            y = func(x);
-            printf("%19.15g | %19.6f\n", x, y);
-        }
-        else
-            printf("%19.15g | %19s\n", x, "---");
+        if (x > xmax) x = xmax;
+        if ((type == 2 || type == 4) && x <= xmin) continue;
+        if ((type == 2 || type == 3) && x >= xmax) break;
+        arguments[count++] = x;
     }
-
-    printf("--------------------+--------------------\n");
-    printf("--- значение не определено или вне принятой точности.\n");
+    return count;
 }
 
-
-void plot(double xmin, double xmax, double (*func)(double))
+int table(double *arguments, int count, double (*func)(double), double *values)
 {
-    char screen[SCREENH][SCREENW];
-    double x, y, ymin = 0, ymax = 0, hx, hy;
-    int i, j, xz = -1, yz, row, points = 0;
+    int i, size = 0;
+    for (i = 0; i < count; i++)
+        if (check_x(arguments[i], func))
+            values[size++] = func(arguments[i]);
+    return size;
+}
 
-
-    hx = (xmax - xmin) / (SCREENW - 1);
-
-
-    for (i = 0; i < SCREENW; i++)
+int plot(double xmin, double xmax, double *arguments, int count,
+    double *values, int size, double (*func)(double), char screen[SCREENH][SCREENW],
+    double *ymax, double *hy)
+{
+    double ymin, hx = (xmax - xmin) / (SCREENW - 1);
+    int i, j, xz = -1, yz = -1, row, col;
+    if (size == 0) return 0;
+    ymin = *ymax = values[0];
+    for (i = 1; i < size; i++)
     {
-        x = xmin + i * hx;
-        if (i == SCREENW - 1)
-            x = xmax;
-        if (check_x(x, func))
-        {
-            y = func(x);
-            if (y < ymin)
-                ymin = y;
-            if (y > ymax)
-                ymax = y;
-            points++;
-        }
+        if (values[i] < ymin) ymin = values[i];
+        if (values[i] > *ymax) *ymax = values[i];
     }
-
-    if (points == 0)
+    if (*ymax == ymin)
     {
-        printf("\nНевозможно построить график: нет допустимых точек.\n");
-        return;
+        ymin -= 1;
+        *ymax += 1;
     }
-
-    if (ymin == ymax)
-    {
-        ymin = -1;
-        ymax = 1;
-    }
-
-    hy = (ymax - ymin) / (SCREENH - 1);
-    yz = (int)(ymax / hy + 0.5);
-    if (xmin <= 0 && xmax >= 0)
-        xz = (int)((0 - xmin) / hx + 0.5);
-
+    *hy = (*ymax - ymin) / (SCREENH - 1);
+    if (ymin <= 0 && *ymax >= 0) yz = (int)(*ymax / *hy + 0.5);
+    if (xmin <= 0 && xmax >= 0) xz = (int)(-xmin / hx + 0.5);
     for (i = 0; i < SCREENH; i++)
-    {
         for (j = 0; j < SCREENW; j++)
+            screen[i][j] = i == yz && j == xz ? '+' : i == yz ? '-' : j == xz ? '|' : ' ';
+    j = 0;
+    for (i = 0; i < count; i++)
+        if (check_x(arguments[i], func))
         {
-            if (i == yz && j == xz)
-                screen[i][j] = '+';
-            else if (i == yz)
-                screen[i][j] = '-';
-            else if (j == xz)
-                screen[i][j] = '|';
-            else
-                screen[i][j] = ' ';
+            row = (int)((*ymax - values[j++]) / *hy + 0.5);
+            col = (int)((arguments[i] - xmin) / hx + 0.5);
+            if (row >= 0 && row < SCREENH && col >= 0 && col < SCREENW)
+                screen[row][col] = '*';
         }
-    }
-
-    for (i = 0; i < SCREENW; i++)
-    {
-        x = xmin + i * hx;
-        if (i == SCREENW - 1)
-            x = xmax;
-        if (check_x(x, func))
-        {
-            y = func(x);
-            row = (int)((ymax - y) / hy + 0.5);
-            if (row >= 0 && row < SCREENH)
-                screen[row][i] = '*';
-        }
-    }
-
-    if (func == Y)
-        printf("\nГрафик Y(x):\n");
-    else
-        printf("\nГрафик V(x):\n");
-
-    for (i = 0; i < SCREENH; i++)
-    {
-        printf("%12.5g  ", ymax - i * hy);
-        for (j = 0; j < SCREENW; j++)
-            printf("%c", screen[i][j]);
-        printf("\n");
-    }
-
-    printf("x: слева %.10g, справа %.10g\n", xmin, xmax);
-    printf("* - точка графика\n");
+    return 1;
 }

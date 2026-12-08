@@ -19,12 +19,12 @@ double *sort_func(double *x, int size, char c);
 void print_array(double *x, int size);
 void plot(double xmin, double xmax, double (*func)(double));
 
-int main(void)
+int main()
 {
     double choice, xmin, xmax, dx, order, *values;
     int size;
     double (*func)(double);
-    setlocale(LC_ALL, "");
+    setlocale(LC_ALL, "ru_RU.UTF-8");
     setlocale(LC_NUMERIC, "C");
     printf("Курсовой проект. Вариант 20. Аргумент в радианах.\n");
     while (1)

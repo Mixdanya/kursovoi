@@ -1,3 +1,4 @@
+#define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -15,22 +16,22 @@ int plot(double (*f)(double), int has_tan, double a, double b);
 int sort_func(double z[], int n, char order);
 
 int main() {
-	double (*func[])(double) = {y, v};
+	double (*func[])(double) = { y, v };
 	time_t start_time;
-	double x[1000] = {0}, z[1000], a = 0, b = 0;
+	double x[1000] = { 0 }, z[1000], a = 0, b = 0;
 	int choice, mode, n, size, i, has_tan;
 	char order;
 
-	setlocale(LC_CTYPE, "Russian");
+	SetConsoleOutputCP(65001);
 	time(&start_time);
 	srand((unsigned)start_time);
 	printf("Михайлов Д. Р.   бИД-261   Вариант 20\n"
-	       "Вычисление функций, таблицы, графики и сортировка. Углы в радианах.\n");
+		"Вычисление функций, таблицы, графики и сортировка. Углы в радианах.\n");
 	while (1) {
 		printf("\n1. Y(x) = tg(x) - x*cos(3x)\n"
-		       "2. V(x) = (1+x)/(1+x^2)     при x < 0\n"
-		       "          sqrt(1+x/(1+x))   при 0 <= x < 1\n"
-		       "          2*|sin(3x)|       при x >= 1\n0. Выход\nФункция: ");
+			"2. V(x) = (1+x)/(1+x^2)     при x < 0\n"
+			"          sqrt(1+x/(1+x))   при 0 <= x < 1\n"
+			"          2*|sin(3x)|       при x >= 1\n0. Выход\nФункция: ");
 		choice = 0;
 		scanf("%d", &choice);
 		if (choice < 1 || choice > 2) return 0;
@@ -130,7 +131,8 @@ int arguments(double x[]) {
 		printf("Введите аргументы: ");
 		for (i = 0; i < n; i++)
 			scanf("%lf", &x[i]);
-	} else {
+	}
+	else {
 		printf("Границы a и b: ");
 		scanf("%lf%lf", &a, &b);
 		for (i = 0; i < n; i++) x[i] = a + (b - a) * (rand() % 10001) / 10000.0;
@@ -197,7 +199,7 @@ int sort_func(double z[], int n, char order) {
 	for (i = n - 1; i > 0; i--) {
 		for (j = 0; j < i; j++) {
 			if ((order == '+' && z[j] > z[j + 1]) ||
-			    (order == '-' && z[j] < z[j + 1])) {
+				(order == '-' && z[j] < z[j + 1])) {
 				temp = z[j];
 				z[j] = z[j + 1];
 				z[j + 1] = temp;

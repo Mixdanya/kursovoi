@@ -11,8 +11,8 @@ int odz_y(double x);
 double point(double a, double h, int i);
 int grid(double x[]);
 int arguments(double x[]);
-int tabl_func(double (*f)(double), int has_tan, double x[], double z[], int n);
-int plot(double (*f)(double), int has_tan, double a, double b);
+int tabl_func(double f(double), int has_tan, double x[], double z[], int n);
+int plot(double f(double), int has_tan, double a, double b);
 int sort_func(double z[], int n, char order);
 
 int main() {

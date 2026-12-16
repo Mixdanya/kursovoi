@@ -22,7 +22,7 @@ int main() {
 	int choice, mode, size, i, has_tan;
 	char order;
 
-	setlocale(LC_CTYPE, "Russian");
+    SetConsoleOutputCP(65001);
 	time(&start_time);
 	srand((unsigned)start_time);
 	printf("Михайлов Д. Р.   бИД-261   Вариант 20\n"

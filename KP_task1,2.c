@@ -9,29 +9,32 @@ double y(double x);
 double v(double x);
 int odz_y(double x);
 double point(double a, double h, int i);
-int grid(double x[]);
-int arguments(double x[]);
-int tabl_func(double f(double), int has_tan, double x[], double z[], int n);
-int plot(double f(double), int has_tan, double a, double b);
+int grid(double x[], double a, double b, double h, int type);
+int arguments(double x[], int method, int n, double a, double b, double h);
+int tabl_func(double (*f)(double), int has_tan, double x[], double z[], int n);
+int plot(double (*f)(double), int has_tan, double a, double b);
 int sort_func(double z[], int n, char order);
 
 int main() {
-	double (*func[])(double) = { y, v };
+	double (*func[])(double) = {y, v};
 	time_t start_time;
-	double x[1000] = { 0 }, z[1000], a = 0, b = 0;
-	int choice, mode, n, size, i, has_tan;
+	double x[1000] = {0}, z[1000];
+	int choice, mode, size, i, has_tan;
 	char order;
 
-	SetConsoleOutputCP(65001);
+	setlocale(LC_CTYPE, "Russian");
 	time(&start_time);
 	srand((unsigned)start_time);
 	printf("Михайлов Д. Р.   бИД-261   Вариант 20\n"
-		"Вычисление функций, таблицы, графики и сортировка. Углы в радианах.\n");
+	       "Вычисление функций, таблицы, графики и сортировка. Углы в радианах.\n");
 	while (1) {
+		double a = 0, b = 0, h = 0;
+		int type = 0, method = 0, n = 0;
+
 		printf("\n1. Y(x) = tg(x) - x*cos(3x)\n"
-			"2. V(x) = (1+x)/(1+x^2)     при x < 0\n"
-			"          sqrt(1+x/(1+x))   при 0 <= x < 1\n"
-			"          2*|sin(3x)|       при x >= 1\n0. Выход\nФункция: ");
+		       "2. V(x) = (1+x)/(1+x^2)     при x < 0\n"
+		       "          sqrt(1+x/(1+x))   при 0 <= x < 1\n"
+		       "          2*|sin(3x)|       при x >= 1\n0. Выход\nФункция: ");
 		choice = 0;
 		scanf("%d", &choice);
 		if (choice < 1 || choice > 2) return 0;
@@ -47,7 +50,11 @@ int main() {
 			n = 1;
 			break;
 		case 2:
-			n = grid(x);
+			printf("Введите a, b и шаг: ");
+			scanf("%lf%lf%lf", &a, &b, &h);
+			printf("1. [a;b]   2. (a;b)   3. [a;b)   4. (a;b]\n");
+			scanf("%d", &type);
+			n = grid(x, a, b, h, type);
 			break;
 		case 3:
 			printf("Границы графика a и b: ");
@@ -56,7 +63,25 @@ int main() {
 			printf("Точек на графике: %d\n", size);
 			continue;
 		case 4:
-			n = arguments(x);
+			printf("1. Вручную   2. Десять точек с шагом   3. Случайные точки   0. Назад\n");
+			scanf("%d", &method);
+			if (method == 2) {
+				printf("Начальный x и шаг: ");
+				scanf("%lf%lf", &a, &h);
+			} else {
+				if (method != 1 && method != 3) continue;
+				printf("Количество от 1 до 1000: ");
+				scanf("%d", &n);
+				if (n < 1 || n > 1000) continue;
+				if (method == 1) {
+					printf("Введите аргументы: ");
+					for (i = 0; i < n; i++) scanf("%lf", &x[i]);
+					break;
+				}
+				printf("Границы a и b: ");
+				scanf("%lf%lf", &a, &b);
+			}
+			n = arguments(x, method, n, a, b, h);
 			break;
 		default: continue;
 		}
@@ -91,13 +116,9 @@ double point(double a, double h, int i) {
 	return x;
 }
 
-int grid(double x[]) {
-	double a = 0, b = 0, h = 0, steps;
-	int type = 0, i, n = 0;
-	printf("Введите a, b и шаг: ");
-	scanf("%lf%lf%lf", &a, &b, &h);
-	printf("1. [a;b]   2. (a;b)   3. [a;b)   4. (a;b]\n");
-	scanf("%d", &type);
+int grid(double x[], double a, double b, double h, int type) {
+	double steps;
+	int i, n = 0;
 	if (h <= 0 || a > b || type < 1 || type > 4) return 0;
 	steps = (b - a) / h;
 	if (fabs(steps - round(steps)) <= 1e-15 * steps) steps = round(steps);
@@ -112,31 +133,13 @@ int grid(double x[]) {
 	return n;
 }
 
-int arguments(double x[]) {
-	double a = 0, b = 0, h = 0;
-	int mode = 0, n = 0, i;
-	printf("1. Вручную   2. Десять точек с шагом   3. Случайные точки   0. Назад\n");
-	scanf("%d", &mode);
-	if (mode == 2) {
-		printf("Начальный x и шаг: ");
-		scanf("%lf%lf", &a, &h);
+int arguments(double x[], int method, int n, double a, double b, double h) {
+	int i;
+	if (method == 2) {
 		for (i = 0; i < 10; i++) x[i] = point(a, h, i);
 		return 10;
 	}
-	if (mode != 1 && mode != 3) return 0;
-	printf("Количество от 1 до 1000: ");
-	scanf("%d", &n);
-	if (n < 1 || n > 1000) return 0;
-	if (mode == 1) {
-		printf("Введите аргументы: ");
-		for (i = 0; i < n; i++)
-			scanf("%lf", &x[i]);
-	}
-	else {
-		printf("Границы a и b: ");
-		scanf("%lf%lf", &a, &b);
-		for (i = 0; i < n; i++) x[i] = a + (b - a) * (rand() % 10001) / 10000.0;
-	}
+	for (i = 0; i < n; i++) x[i] = a + (b - a) * (rand() % 10001) / 10000.0;
 	return n;
 }
 
@@ -199,7 +202,7 @@ int sort_func(double z[], int n, char order) {
 	for (i = n - 1; i > 0; i--) {
 		for (j = 0; j < i; j++) {
 			if ((order == '+' && z[j] > z[j + 1]) ||
-				(order == '-' && z[j] < z[j + 1])) {
+			    (order == '-' && z[j] < z[j + 1])) {
 				temp = z[j];
 				z[j] = z[j + 1];
 				z[j + 1] = temp;
